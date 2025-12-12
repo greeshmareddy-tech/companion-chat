@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CompanionChat Single-file Demo</title>
+  <style>
+    /* --- Simple responsive & accessible styles (inline CSS) --- */
+    :root{
+      --bg: #f7fafc;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --success: #16a34a;
+      --danger: #ef4444;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:var(--bg);color:#0f172a}
+    .wrap{max-width:1100px;margin:20px auto;padding:18px;display:grid;gap:16px;grid-template-columns:1fr;box-sizing:border-box}
+    @media(min-width:920px){ .wrap{grid-template-columns:2fr 1fr} }
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{font-size:1.4rem;margin:0}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06);}
+
+    /* Chat pane */
+    .chat-area{display:flex;flex-direction:column;gap:10px;height:60vh;min-height:420px}
+    .messages{flex:1;overflow:auto;padding:12px;border-radius:10px;background:#f1f5f9}
+    .msg{max-width:80%;padding:10px;border-radius:10px;margin-bottom:8px}
+    .msg.you{background:#c7e0ff;margin-left:auto}
+    .msg.other{background:#fff}
+    .timestamp{display:block;font-size:11px;color:var(--muted);margin-top:6px}
+
+    .controls{display:flex;gap:8px;margin-top:6px}
+    input[type="text"], input[type="time"], textarea{
+      padding:10px;border-radius:8px;border:1px solid #e6e9ef;flex:1;font-size:1rem;
+    }
+    button{padding:10px 12px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid #e2e8f0;color: #0f172a}
+    small.hint{color:var(--muted)}
+
+    /* Right column: reminders + log */
+    .stack{display:flex;flex-direction:column;gap:12px}
+    ul.list{list-style:none;padding:0;margin:8px 0 0 0;max-height:26vh;overflow:auto}
+    li.item{display:flex;align-items:center;justify-content:space-between;padding:8px;border-radius:8px;border:1px solid #eef2f7;background:#fff;margin-bottom:8px}
+    .tiny{font-size:12px;color:var(--muted)}
+    .kbd{background:#111827;color:#fff;border-radius:6px;padding:2px 6px;font-size:12px}
+
+    /* code block for Java */
+    pre.java{background:#0f172a;color:#e6eef8;padding:12px;border-radius:8px;overflow:auto;max-height:180px}
+    .download-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card" aria-label="CompanionChat main">
+      <header>
+        <div>
+          <h1>CompanionChat — single-file demo</h1>
+          <small class="hint">Accessible, local-only demo: messages & reminders stored in your browser.</small>
+        </div>
+        <div>
+          <button id="clearAll" class="ghost" title="Clear all stored data">Clear Data</button>
+        </div>
+      </header>
+
+      <div class="chat-area" role="region" aria-label="Messaging area">
+        <div class="messages" id="messages" tabindex="0" aria-live="polite"></div>
+
+        <div>
+          <div class="controls" role="form" aria-label="Send a message">
+            <input id="msgInput" type="text" placeholder="Type a message..." aria-label="Message input">
+            <button id="sendBtn">Send</button>
+          </div>
+          <small class="hint">Tip: press Enter to send.</small>
+        </div>
+
+        <hr aria-hidden="true" style="border:none;border-top:1px dashed #e6eef7;margin:8px 0">
+
+        <div>
+          <h2 style="margin:0 0 8px 0;font-size:1rem">Sample Java file (download)</h2>
+          <pre class="java" id="javaCode">
+// CompanionChatDemo.java - sample console program
+public class CompanionChatDemo {
+  public static void main(String[] args) {
+    System.out.println("Hello! This is a small Java sample.");
+    System.out.println("This sample shows how to print a reminder list:");
+    String[] reminders = {"Take medicine - 09:00", "Doctor - 14:00", "Call family - 18:00"};
+    for (String r : reminders) {
+      System.out.println("- " + r);
+    }
+  }
+}
+          </pre>
+
+          <div class="download-row">
+            <div>
+              <label for="javaFilename" class="tiny">Filename:</label>
+              <input id="javaFilename" type="text" value="CompanionChatDemo.java" style="padding:6px;border-radius:6px;border:1px solid #e6e9ef">
+            </div>
+            <div style="display:flex;gap:8px">
+              <button id="downloadJava">Download Java file</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="stack">
+      <div class="card" aria-label="Reminders">
+        <h3 style="margin:0 0 6px 0">Reminders</h3>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input id="remTitle" type="text" placeholder="Reminder title e.g. Take medicine" aria-label="Reminder title">
+          <input id="remTime" type="time" aria-label="Reminder time">
+          <button id="addRem">Add</button>
+        </div>
+        <ul id="remList" class="list" aria-live="polite"></ul>
+        <small class="hint">Mark as done to quick-log the reminder.</small>
+      </div>
+
+      <div class="card" aria-label="Activity log">
+        <h3 style="margin:0 0 6px 0">Activity log</h3>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input id="logInput" type="text" placeholder="Add a short note..." aria-label="Activity note">
+          <button id="addLog">Add</button>
+        </div>
+        <ul id="logList" class="list"></ul>
+      </div>
+
+      <div class="card" aria-label="Short instructions">
+        <h3 style="margin:0 0 6px 0">How to use</h3>
+        <ol style="margin:0 0 0 18px;padding:0" class="tiny">
+          <li>Type messages in the box and press Enter/Send — stored locally.</li>
+          <li>Add reminders with optional time; mark done to add to activity log.</li>
+          <li>Use the Java section to download the sample `.java` file and run it locally with javac/java.</li>
+        </ol>
+        <p style="margin:8px 0 0 0" class="tiny">This is a front-end demo; to get real push notifications or realtime chat, you would connect a backend (Firebase or custom server).</p>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // --- Inline JS: handles messages, reminders, activity log, and Java download ---
+    (function(){
+      // Helpers
+      const $ = id => document.getElementById(id);
+
+      // Storage keys
+      const MSG_KEY = 'cc_demo_messages_v1';
+      const REM_KEY = 'cc_demo_reminders_v1';
+      const LOG_KEY = 'cc_demo_log_v1';
+
+      // State initializers from localStorage
+      const messages = JSON.parse(localStorage.getItem(MSG_KEY) || '[]');
+      const reminders = JSON.parse(localStorage.getItem(REM_KEY) || '[]');
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+
+      // DOM refs
+      const msgList = $('messages');
+      const remList = $('remList');
+      const logList = $('logList');
+      const msgInput = $('msgInput');
+      const remTitle = $('remTitle');
+      const remTime = $('remTime');
+      const logInput = $('logInput');
+
+      // Render functions
+      function saveAll(){
+        localStorage.setItem(MSG_KEY, JSON.stringify(messages));
+        localStorage.setItem(REM_KEY, JSON.stringify(reminders));
+        localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+      }
+
+      function renderMessages(){
+        msgList.innerHTML = '';
+        if(messages.length === 0){
+          msgList.innerHTML = '<div class="tiny" style="padding:12px">No messages yet. Say hi!</div>';
+          return;
+        }
+        messages.forEach(m => {
+          const d = document.createElement('div');
+          d.className = 'msg ' + (m.sender === 'You' ? 'you' : 'other');
+          d.innerHTML = '<div>' + escapeHtml(m.text) + '</div><span class="timestamp">' + new Date(m.time).toLocaleString() + '</span>';
+          msgList.appendChild(d);
+        });
+        msgList.scrollTop = msgList.scrollHeight;
+      }
+
+      function renderReminders(){
+        remList.innerHTML = '';
+        if(reminders.length === 0){ remList.innerHTML = '<li class="tiny" style="padding:8px">No reminders.</li>'; return; }
+        reminders.forEach(r => {
+          const li = document.createElement('li');
+          li.className = 'item';
+          li.innerHTML = '<div style="flex:1"><strong>' + escapeHtml(r.title) + '</strong><div class="tiny">' + (r.time || 'Time not set') + '</div></div>';
+          const controls = document.createElement('div');
+          controls.style.display = 'flex'; controls.style.gap = '6px';
+          const doneBtn = document.createElement('button'); doneBtn.className = 'ghost'; doneBtn.textContent = r.done ? 'Undo' : 'Done';
+          doneBtn.onclick = () => {
+            r.done = !r.done;
+            if(r.done) addLog('Completed: ' + r.title + (r.time ? ' at ' + r.time : ''));
+            saveAll(); renderReminders(); renderLogs();
+          };
+          const delBtn = document.createElement('button'); delBtn.className = 'ghost'; delBtn.textContent = 'Remove';
+          delBtn.onclick = () => {
+            const idx = reminders.indexOf(r); if(idx>-1) reminders.splice(idx,1);
+            saveAll(); renderReminders();
+          };
+          controls.appendChild(doneBtn); controls.appendChild(delBtn);
+          li.appendChild(controls);
+          remList.appendChild(li);
+        });
+      }
+
+      function renderLogs(){
+        logList.innerHTML = '';
+        if(logs.length === 0){ logList.innerHTML = '<li class="tiny" style="padding:8px">No activity yet.</li>'; return; }
+        // show newest first
+        logs.slice().reverse().forEach(entry => {
+          const li = document.createElement('li'); li.className = 'item';
+          li.innerHTML = '<div style="flex:1"><div class="tiny">' + new Date(entry.time).toLocaleString() + '</div><div>' + escapeHtml(entry.text) + '</div></div>';
+          logList.appendChild(li);
+        });
+      }
+
+      // message handling
+      function sendMessage(text){
+        const m = { id: Date.now(), text: text, sender: 'You', time: new Date().toISOString() };
+        messages.push(m);
+        // simple fake reply to simulate conversation
+        setTimeout(()=> {
+          const reply = { id: Date.now()+1, text: 'Family: Got your message — thanks!', sender: 'Family', time: new Date().toISOString() };
+          messages.push(reply);
+          saveAll(); renderMessages();
+        }, 700);
+        saveAll(); renderMessages();
+      }
+
+      // add reminder
+      function addReminder(){
+        const title = remTitle.value.trim();
+        const time = remTime.value || null;
+        if(!title) return alert('Please write a reminder title.');
+        const r = { id: Date.now(), title, time, done: false };
+        reminders.push(r);
+        remTitle.value = ''; remTime.value = '';
+        saveAll(); renderReminders();
+      }
+
+      // add activity log
+      function addLog(text){
+        if(!text) return;
+        logs.push({ id: Date.now(), text, time: new Date().toISOString() });
+        saveAll(); renderLogs();
+      }
+
+      // UI bindings
+      $('sendBtn').addEventListener('click', ()=> {
+        const t = msgInput.value.trim(); if(!t) return;
+        sendMessage(t); msgInput.value=''; msgInput.focus();
+      });
+      msgInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('sendBtn').click(); }});
+      $('addRem').addEventListener('click', addReminder);
+      $('addLog').addEventListener('click', ()=> { const t=logInput.value.trim(); if(!t) return; addLog(t); logInput.value=''; });
+      logInput.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); $('addLog').click(); }});
+      $('clearAll').addEventListener('click', ()=> {
+        if(confirm('Clear all data (messages, reminders, logs)?')) {
+          localStorage.removeItem(MSG_KEY); localStorage.removeItem(REM_KEY); localStorage.removeItem(LOG_KEY);
+          messages.length=0; reminders.length=0; logs.length=0;
+          renderMessages(); renderReminders(); renderLogs();
+        }
+      });
+
+      // Download Java file logic
+      $('downloadJava').addEventListener('click', ()=> {
+        const code = document.getElementById('javaCode').textContent.replace(/\u00A0/g,' ');
+        const filename = document.getElementById('javaFilename').value.trim() || 'CompanionChatDemo.java';
+        const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+        setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 5000);
+      });
+
+      // small helper: escape HTML
+      function escapeHtml(s){
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+
+      // Initial render
+      renderMessages();
+      renderReminders();
+      renderLogs();
+
+      // small accessibility focus
+      msgInput.focus();
+    })();
+  </script>
+</body>
+</html>
